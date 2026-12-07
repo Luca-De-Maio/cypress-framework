@@ -1,67 +1,62 @@
-
 # Cypress Automation Framework
 
-This repository contains an end-to-end automation framework built with Cypress for testing the store application: https://automationexercise.com/. The framework is designed to automate user flows and validate the functionality of the application.
+End-to-end test automation in **Cypress** (JavaScript) for the public demo store
+[automationexercise.com](https://automationexercise.com/), using the Page Object Model, generated test data and
+merged Mochawesome/JUnit reports, run in GitHub Actions.
 
-## Features
+The same scenario is also implemented with Playwright in
+[playwright-framework](https://github.com/Luca-De-Maio/playwright-framework), which makes the two tools easy to
+compare side by side.
 
-- **Page Object Model (POM)**: Utilizes the POM design pattern for better code organization and maintenance.
-- **Dynamic Test Data**: Generates dynamic test data using Faker.js for enhanced test coverage.
-- **Custom Commands**: Includes custom Cypress commands for interacting with elements and performing common actions.
-- **Test Execution**: Executes automated tests locally or in a CI/CD pipeline using Cypress.
-- **Test Reporting**: Generates detailed test reports using Mochawesome and JUnit reporters for better visibility and analysis.
+## What it covers
 
-## Getting Started
+`cypress/e2e/automation-test-store/AutomationExercise.cy.js`:
 
-To get started with the framework, follow these steps:
+- **Checkout as a new user** — view a product, add 30 units, validate the cart total, register a new account
+  with Faker data and a fixture address, place the order with a comment, pay with a generated card and log out.
+- **Contact support** — log in with an existing user (credentials from Cypress env `email` / `password`), fill
+  the Contact Us form and verify the success message.
 
-1. Clone the repository to your local machine:
+## Design
 
-    ```bash
-    git clone https://github.com/Luca-De-Maio/cypress-framework.git
-    ```
+- **Page objects** in `cypress/support/page_objects/` (`pages/` plus a shared `navigation/` object), exported as
+  ready-to-use instances (`onHomePage`, `onCheckoutPage`, …) so specs read as a sequence of user actions.
+- **Custom query** `cy.getByDataQA(id)` in `cypress/support/commands.js`, selecting elements by the site's
+  `data-qa` attributes instead of brittle CSS.
+- **Test data**: `@faker-js/faker` for users and cards, `cypress/fixtures/address.json` for the address.
+- **Reporting**: `cypress-multi-reporters` writes spec output, JUnit XML and Mochawesome JSON
+  (`reporter-config.json`); npm scripts merge them into a single HTML report.
+- **Config** (`cypress.config.js`): base URL, 1920×1080 viewport, screenshots on failure, no video.
 
-2. Install dependencies:
+## Running
 
-    ```bash
-    npm install
-    ```
+Requires Node.js 18+.
 
-3. Run the tests:
+```bash
+npm install
+npm test                    # cypress run, headless
+npm run test-chrome         # in Chrome
+npm run cypress-e2e-pack    # clean results, run, and build the merged Mochawesome report
+```
 
-    ```bash
-    npm run cypress-e2e-pack
-    ```
+The contact-support test needs an existing account, e.g.
+`npx cypress run --env email=you@example.com,password=...`.
 
-4. View test reports:
+Reports: `mochawesome-report/mochawesome.html` (merged HTML) and `cypress/results/junit/` (JUnit XML).
 
-    - Mochawesome HTML report: `./mochawesome-report/mochawesome.html`
-    - JUnit XML report: `./cypress/results/junit/results.xml`
+## CI
 
-## Project Structure
+`.github/workflows/cypress.yml` runs `npm run cypress-e2e-pack` on every push to `main` and uploads the
+Mochawesome report as an artifact.
 
-The project structure follows the following convention:
+## Project structure
 
-- **`cypress/e2e`**: Contains test files organized by feature or functionality.
-- **`cypress/support`**: Contains custom commands and other support files.
-- **`cypress/support/page-objects`**: Contains page object classes representing the application's pages.
-- **`cypress/fixtures`**: Contains fixture files for storing test data.
-- **`cypress/results`**: Contains test execution results and reports.
-- **`cypress.json`**: Cypress configuration file.
-- **`package.json`**: Project dependencies and scripts.
-
-## Contributing
-
-Contributions to the framework are welcome! If you'd like to contribute, please follow these guidelines:
-
-1. Fork the repository.
-2. Create a new branch (`git checkout -b feature/your-feature-name`).
-3. Make your changes and commit them (`git commit -am 'Add new feature'`).
-4. Push to the branch (`git push origin feature/your-feature-name`).
-5. Create a new Pull Request.
-
-## License
-
-This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
-
----
+```
+cypress/
+  e2e/automation-test-store/   specs
+  fixtures/                    static test data
+  support/commands.js          custom commands and queries
+  support/page_objects/        page objects
+cypress.config.js              Cypress configuration
+reporter-config.json           multi-reporter configuration
+```
